@@ -112,7 +112,7 @@ cloudphone.v1.cmd.{provider}.device.{serialNumber}.screenshot
 cloudphone.v1.cmd.{provider}.device.{serialNumber}.register.start
 cloudphone.v1.cmd.{provider}.device.{serialNumber}.register.stop
 cloudphone.v1.cmd.{provider}.device.{serialNumber}.ws.link.code
-cloudphone.v1.cmd.{provider}.message.send
+cloudphone.v1.cmd.{provider}.container.{containerNumber}.device.{serialNumber}.message.send
 ```
 
 示例：
@@ -341,7 +341,7 @@ AND deviceStatus = online
 
 ### 8.1.1 容器配额推送事件
 
-Subject：
+Subject（按容器和设备精确路由）：
 
 ```text
 cloudphone.v1.event.{provider}.container.capacity
@@ -455,7 +455,7 @@ NATS 下发 register.start
 Subject：
 
 ```text
-cloudphone.v1.cmd.{provider}.message.send
+cloudphone.v1.cmd.{provider}.container.{containerNumber}.device.{serialNumber}.message.send
 ```
 
 请求示例：
@@ -473,10 +473,15 @@ cloudphone.v1.cmd.{provider}.message.send
     "receiverNumber": "5511888888888",
     "content": "您好，这是一条测试消息",
     "messageType": "text",
-    "deviceId": "ABC123456"
+    "taskId": "task-001",
+    "containerNumber": "1001",
+    "deviceId": "ABC123456",
+    "serialNumber": "ABC123456"
   }
 }
 ```
+
+真机养号发送时，本系统根据发送方账号绑定的容器和云手机序列号生成上述 Subject。第三方只需订阅对应的容器-设备 Subject；不得依赖平台级 `message.send` 广播 Subject。`deviceId` 与 `serialNumber` 均为云手机序列号，必须与 Subject 中的 `{serialNumber}` 一致。
 
 字段规则：
 

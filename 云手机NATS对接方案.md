@@ -468,7 +468,6 @@ cloudphone.v1.cmd.{provider}.message.send
     "content": "您好，这是一条测试消息",
     "messageType": "text",
     "taskId": "task-001",
-    "containerNumber": "1001",
     "serialNumber": "ABC123456"
   }
 }

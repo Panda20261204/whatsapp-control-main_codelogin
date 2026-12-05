@@ -6,7 +6,12 @@ const logger = msg;
 
 const { Buffer } = require("node:buffer");
 const { delay } = require("../utils/common");
-const { sendButtons } = require("malvin-btns");
+let sendButtons = null;
+try {
+  ({ sendButtons } = require("malvin-btns"));
+} catch (error) {
+  logger?.warn?.("malvin-btns 未安装，按钮消息功能不可用");
+}
 const { fileTypeFromBuffer } = require("file-type");
 const axios = require("axios");
 function normalizeJid(jid) {
@@ -179,6 +184,12 @@ class MessageService {
       let response;
       if (type == "text") {
         response = await this.sendMessageWTyping(sock, toid, { text: content });
+      } else if (type == "image") {
+        return await this.SendImageMsg(accountId, {
+          To: to,
+          ImageUrl: body.mediaUrl,
+          Caption: body.caption,
+        });
       } else if (type == "pic") {
         let base64mediadata = body.base64mediacontent;
         if (!base64mediadata) {
@@ -196,6 +207,10 @@ class MessageService {
         return { code: 500, message: "audio not implemented", data: null };
       } else if (type == "document") {
         return { code: 500, message: "document not implemented", data: null };
+      }
+
+      if (!response) {
+        return { code: 400, message: `unsupported message type: ${type}`, data: null };
       }
 
       logger.info("sendok! ", toid);
@@ -225,6 +240,10 @@ class MessageService {
    * 统一的按钮消息发送核心 (使用 malvin-btns) - 统一返回格式
    */
   async SendButtonMessage(params) {
+    if (!sendButtons) {
+      return { code: 501, message: "button messages are unavailable: malvin-btns is not installed", data: null };
+    }
+
     const { accountId, to, title, body, footer, imageUrl, buttons } = params;
     const sock = await getConnection(accountId);
     if (!sock) {

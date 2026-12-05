@@ -43,30 +43,24 @@ class MessageController {
 
       const results = [];
 
-      // Process each message
+      // Process each message and return the real send result.
       for (const msg of messagesToSend) {
         try {
-          // Generate a simple ID
-          const id = Date.now().toString() + Math.random().toString(36).substr(2, 5);
-
-          const message = {
-            id,
+          const result = await messageService.sendMessage({
             accountId,
             to: msg.to,
             content: msg.content,
             type: msg.type || "text",
             caption: msg.caption,
             mediaUrl: msg.mediaUrl,
-            status: "sent",
-            timestamp: new Date().toISOString(),
-          };
-
-          // In a real implementation, this would send a WhatsApp message
-          // messages.push(message);
+            options: msg.options,
+          });
 
           results.push({
-            id: message.id,
-            status: "sent",
+            to: msg.to,
+            status: result?.code === 200 ? "sent" : "failed",
+            ...(result?.data ? { data: result.data } : {}),
+            ...(result?.code !== 200 ? { error: result?.message || "send failed" } : {}),
           });
         } catch (err) {
           results.push({
@@ -96,7 +90,8 @@ class MessageController {
 
       const sock = await getConnection(accountId);
       if (!sock) {
-        return { status: 500, data: "cant get account info" };
+        ctx.body = { status: 500, data: "cant get account info" };
+        return;
       }
       const messages = await sock.fetchMessageHistory(chatId, limit);
 

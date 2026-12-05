@@ -1,0 +1,12 @@
+node_modules
+.git
+.gitignore
+.env
+.env.*
+storage
+logs
+*.log
+.DS_Store
+docs
+test_nats.js
+restart.sh

@@ -74,7 +74,7 @@ router.get('/pool/stats', async (ctx) => {
 // 清理空闲连接（手动触发）
 router.post('/pool/evict', async (ctx) => {
   try {
-    const evicted = connectionPool.evictIdle();
+    const evicted = await connectionPool.evictIdle();
     ctx.body = {
       code: 200,
       data: {

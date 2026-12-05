@@ -91,6 +91,8 @@ const messageRoutes = require("./src/routes/message");
 console.log("🚀 [24] messageRoutes 加载完成");
 const chatRoutes = require("./src/routes/chat");
 console.log("🚀 [25] chatRoutes 加载完成");
+const monitorRoutes = require("./src/routes/monitor");
+console.log("🚀 [26] monitorRoutes 加载完成");
 
 console.log("🚀 [26] 创建 Koa 实例...");
 const app = new Koa();
@@ -136,6 +138,8 @@ router.use("/api/messages", messageRoutes.routes());
 console.log("🚀 [42] /api/messages 注册完成");
 router.use("/api/chats", chatRoutes.routes());
 console.log("🚀 [43] /api/chats 注册完成");
+router.use("/api/monitor", monitorRoutes.routes());
+console.log("🚀 [44] /api/monitor 注册完成");
 
 console.log("🚀 [44] 注册根路由...");
 router.get("/", (ctx) => {
@@ -185,6 +189,7 @@ console.log("🚀 [55] baileysConnect 加载完成");
 console.log("🚀 [56] 启动服务器...");
 const CHECK_INTERVAL_MINUTES = parseInt(process.env.CHECK_INTERVAL_MINUTES) || 5;
 const PORT = process.env.PORT || 8080;
+let idleCleanupTimer = null;
 server.listen(PORT, () => {
   console.log(`🚀 [57] 服务器启动完成，端口: ${PORT}`);
   logger.info(`Server running on port ${PORT}`);
@@ -197,15 +202,76 @@ server.listen(PORT, () => {
   // ★ 启动心跳
   const { startHeartbeat } = require("./src/config/heartbeat");
   startHeartbeat(10000); // 10秒一次
+
+  idleCleanupTimer = setInterval(() => {
+    baileysConnect.intervalStopIdelConnection().catch((error) => {
+      logger.warn("Failed to evict idle connections:", error);
+    });
+  }, CHECK_INTERVAL_MINUTES * 60 * 1000);
 });
 
 console.log("🚀 [63] 注册进程信号处理...");
+
+let shutdownPromise = null;
+
+async function shutdown(signal, exitCode = 0) {
+  if (shutdownPromise) return shutdownPromise;
+
+  shutdownPromise = (async () => {
+    logger.info(`Application shutting down (${signal})...`);
+
+    try {
+      const { stopHeartbeat } = require("./src/config/heartbeat");
+      stopHeartbeat();
+    } catch (error) {
+      logger.warn("Failed to stop heartbeat:", error);
+    }
+
+    if (idleCleanupTimer) {
+      clearInterval(idleCleanupTimer);
+      idleCleanupTimer = null;
+    }
+
+    try {
+      await natsConfig.publishMessage("system.heartbeat", {
+        event: "heartbeat",
+        status: "offline",
+        reason: signal,
+        timestamp: new Date().toISOString(),
+      });
+    } catch (error) {
+      logger.warn("Failed to publish offline heartbeat:", error);
+    }
+
+    try {
+      await baileysConnect.connectionPool.clear();
+    } catch (error) {
+      logger.warn("Failed to clear WhatsApp connections:", error);
+    }
+
+    try {
+      await natsConfig.closeConnection();
+    } catch (error) {
+      logger.warn("Failed to close NATS connection:", error);
+    }
+
+    await new Promise((resolve) => {
+      if (!server.listening) return resolve();
+      server.close(() => resolve());
+    });
+
+    process.exit(exitCode);
+  })();
+
+  return shutdownPromise;
+}
 
 process.on("uncaughtException", (err) => {
   logger.error("================ UNCAUGHT EXCEPTION ================");
   logger.error(err.message);
   logger.error(err.stack);
   logger.error("====================================================");
+  shutdown("uncaughtException", 1).catch(() => process.exit(1));
 });
 
 process.on("unhandledRejection", (reason, promise) => {
@@ -222,28 +288,8 @@ process.on("unhandledRejection", (reason, promise) => {
 
 // app.js 底部
 
-process.on("SIGINT", async () => {
-  console.log("🚀 [64] 收到 SIGINT，正在关闭...");
-  logger.info("Application shutting down...");
-
-  // ★ 发送停止心跳广播
-  try {
-    const { stopHeartbeat } = require("./src/config/heartbeat");
-    stopHeartbeat();
-
-    const natsConfig = require("./src/config/nats");
-    await natsConfig.publishMessage("system.heartbeat", {
-      event: "heartbeat",
-      status: "offline",
-      reason: "SIGINT",
-      timestamp: new Date().toISOString(),
-    });
-  } catch (err) {}
-
-  // Close NATS connection
-  await natsConfig.closeConnection();
-  process.exit(0);
-});
+process.on("SIGINT", () => shutdown("SIGINT", 0));
+process.on("SIGTERM", () => shutdown("SIGTERM", 0));
 
 console.log("🚀 [68] app.js 加载完成（等待服务器启动）");
 

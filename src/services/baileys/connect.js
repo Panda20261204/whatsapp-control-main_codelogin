@@ -572,7 +572,7 @@ function isConnecting(identifier) {
 }
 
 async function intervalStopIdelConnection() {
-  const idleCount = connectionPool.evictIdle();
+  const idleCount = await connectionPool.evictIdle();
   return idleCount;
 }
 

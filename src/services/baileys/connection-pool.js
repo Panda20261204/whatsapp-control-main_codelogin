@@ -109,26 +109,35 @@ class ConnectionPool {
   }
 
   get(phoneNumber) {
-    return this.connections.get(phoneNumber)?.connection || null;
+    const entry = this.connections.get(phoneNumber);
+    if (!entry) return null;
+    entry.lastUsed = Date.now();
+    return entry.connection;
   }
 
-  evictIdle() {
+  async evictIdle() {
     const now = Date.now();
     let idleCount = 0;
 
-    for (const [, entry] of this.connections) {
-      if (now - entry.lastUsed > this.idleTimeout) {
+    const candidates = [...this.connections.entries()]
+      .filter(([, entry]) => now - entry.lastUsed > this.idleTimeout)
+      .sort(([, left], [, right]) => left.lastUsed - right.lastUsed);
+
+    for (const [phoneNumber, entry] of candidates) {
+      if (this.connections.size <= this.minSize) break;
+
+      const phone = entry?.phone || entry?.accountId || phoneNumber;
+      logger.info(`[连接池] 回收空闲连接: ${phone}，已闲置 ${(now - entry.lastUsed) / 60000} 分钟`);
+      if (await this.releaseAndClose(phoneNumber, `[连接池] 空闲超时 ${phone}`)) {
         idleCount++;
-        const phone = entry?.phone || entry?.accountId;
-        logger.info(`[连接池] 空闲连接: ${phone}，已闲置 ${(now - entry.lastUsed) / 60000} 分钟`);
       }
     }
 
     if (idleCount > 0) {
-      logger.info(`[连接池] 共 ${idleCount} 个空闲连接，保持连接状态`);
+      logger.info(`[连接池] 共回收 ${idleCount} 个空闲连接，当前: ${this.connections.size}/${this.maxSize}`);
     }
 
-    return 0;
+    return idleCount;
   }
 
   async clear() {

@@ -45,6 +45,9 @@ const validateMessage = (ctx, next) => {
   const schemaName = "sendMessage";
   return validateBody(schemaName)(ctx, next);
 };
+const validateBulkMessages = (ctx, next) => {
+  return validateBody("sendBulkMessages")(ctx, next);
+};
 
 module.exports = {
   validateBody,
@@ -52,4 +55,5 @@ module.exports = {
   validateContact,
   validateGroup,
   validateMessage,
+  validateBulkMessages,
 };

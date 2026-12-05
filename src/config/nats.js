@@ -1,8 +1,9 @@
-const { connect } = require("nats");
+const { connect, StringCodec } = require("nats");
 const { nats } = require("../utils/logger");
 const logger = nats;
 
 let natsConnection = null;
+const stringCodec = StringCodec();
 
 /**
  * Connect to NATS server
@@ -115,7 +116,7 @@ async function cmdpoll() {
       }
 
       try {
-        const data = JSON.parse(msg.data);
+        const data = JSON.parse(stringCodec.decode(msg.data));
         logger.info("data:", data);
         const { Cmd, ReqId, Account, Body } = data;
         let jid = Account;

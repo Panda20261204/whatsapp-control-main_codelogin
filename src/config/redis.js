@@ -2,34 +2,77 @@ const Redis = require("redis");
 const { getModule } = require("../utils/logger");
 const logger = getModule("redis");
 
-let client;
+let client = null;
+let connectingPromise = null;
+let reconnectTimer = null;
+
+function scheduleReconnect() {
+  if (reconnectTimer || connectingPromise || client?.isReady) return;
+
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    connect().catch(() => {
+      // connect() schedules the next retry after resetting the failed client.
+    });
+  }, 5000);
+}
 
 /**
  * Connect to Redis
  */
 async function connect() {
-  try {
-    if (!client) {
-      client = Redis.createClient({
-        url: `redis://${process.env.REDIS_HOST || "localhost"}:${process.env.REDIS_PORT || 6379}`,
-        password: process.env.REDIS_PASSWORD,
-      });
+  if (client?.isReady) return client;
+  if (connectingPromise) return connectingPromise;
 
-      client.on("error", (err) => {
-        logger.error("Redis error:", err);
-      });
-
-      client.on("connect", () => {
-        logger.info("Connected to Redis");
-      });
-
-      await client.connect();
+  if (client && !client.isOpen) {
+    try {
+      client.destroy();
+    } catch (error) {
+      logger.warn("Failed to destroy stale Redis client:", error);
     }
-    return client;
-  } catch (error) {
-    logger.error("Redis connection error:", error);
-    throw error;
+    client = null;
   }
+
+  const nextClient = Redis.createClient({
+    url: `redis://${process.env.REDIS_HOST || "localhost"}:${process.env.REDIS_PORT || 6379}`,
+    password: process.env.REDIS_PASSWORD,
+  });
+
+  nextClient.on("error", (err) => {
+    logger.error("Redis error:", err);
+  });
+
+  nextClient.on("connect", () => {
+    logger.info("Connected to Redis");
+  });
+
+  nextClient.on("end", () => {
+    if (client === nextClient) {
+      client = null;
+      scheduleReconnect();
+    }
+  });
+
+  client = nextClient;
+  connectingPromise = nextClient
+    .connect()
+    .then(() => nextClient)
+    .catch((error) => {
+      logger.error("Redis connection error:", error);
+      if (client === nextClient) client = null;
+      try {
+        nextClient.destroy();
+      } catch (destroyError) {
+        logger.warn("Failed to destroy Redis client after connection error:", destroyError);
+      }
+      throw error;
+    })
+    .finally(() => {
+      connectingPromise = null;
+      if (!client) scheduleReconnect();
+    });
+
+  return connectingPromise;
 }
 
 /**
@@ -37,8 +80,8 @@ async function connect() {
  * @returns {Redis} Redis client
  */
 function getClient() {
-  if (!client) {
-    throw new Error("Redis client not initialized. Call connect() first.");
+  if (!client?.isReady) {
+    throw new Error("Redis client is not connected. Call connect() first.");
   }
   return client;
 }

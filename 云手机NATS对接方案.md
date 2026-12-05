@@ -101,7 +101,7 @@ serial_number 唯一
 
 以下 Subject 全部属于独立的云手机 NATS 集群，不使用现有协议服 NATS。
 
-统一使用 `cloudphone.v1` 前缀。
+统一使用 `cloudphone.v1` 前缀。下发命令 Subject 中的 `{provider}` 表示容器编号，不是平台标识。真机养号消息只订阅到容器级别，设备序列号通过 payload 携带且允许为空。
 
 ### 5.1 设备命令
 

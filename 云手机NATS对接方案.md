@@ -106,7 +106,7 @@ cloudphone.v1.cmd.{provider}.device.{serialNumber}.screenshot
 cloudphone.v1.cmd.{provider}.device.{serialNumber}.register.start
 cloudphone.v1.cmd.{provider}.device.{serialNumber}.register.stop
 cloudphone.v1.cmd.{provider}.device.{serialNumber}.ws.link.code
-cloudphone.v1.cmd.{provider}.message.send
+cloudphone.v1.cmd.{containerNumber}.message.send
 ```
 
 示例：
@@ -153,7 +153,7 @@ cloudphone.v1.event.{provider}.message.failed
   "eventId": "event-uuid",
   "type": "device.power.set",
   "version": 1,
-  "provider": "1001",
+  "containerNumber": "1001",
   "deviceId": "ABC123456",
   "serialNumber": "ABC123456",
   "timestamp": "2026-12-05T12:00:00Z",
@@ -378,7 +378,7 @@ container-002    5 / 5 在线
 
 ### 9.1 开机或关机
 
-Subject：
+Subject（按容器路由）：
 
 ```text
 cloudphone.v1.cmd.{provider}.device.{serialNumber}.power.set
@@ -449,7 +449,7 @@ NATS 下发 register.start
 Subject：
 
 ```text
-cloudphone.v1.cmd.{provider}.message.send
+cloudphone.v1.cmd.{containerNumber}.message.send
 ```
 
 请求示例：
@@ -460,7 +460,7 @@ cloudphone.v1.cmd.{provider}.message.send
   "requestId": "req-send-001",
   "type": "message.send",
   "version": 1,
-  "provider": "rent-phone",
+  "containerNumber": "1001",
   "timestamp": "2026-12-05T12:00:00Z",
   "payload": {
     "senderNumber": "5511999999999",
@@ -473,7 +473,7 @@ cloudphone.v1.cmd.{provider}.message.send
 }
 ```
 
-真机养号发送时，本系统根据发送方账号绑定的容器生成上述 Subject。其中 `{provider}` 就是容器编号。第三方只需订阅对应容器的 Subject，不需要精确订阅设备序列号；设备序列号通过请求 payload 的 `serialNumber` 携带，允许为空。
+真机养号发送时，本系统根据发送方账号绑定的容器生成上述 Subject。其中 `{containerNumber}` 就是容器编号。第三方只需订阅对应容器的 Subject，不需要精确订阅设备序列号；设备序列号通过请求 payload 的 `serialNumber` 携带，允许为空。
 
 字段规则：
 

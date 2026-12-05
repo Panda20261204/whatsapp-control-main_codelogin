@@ -38,6 +38,8 @@ services:
     restart: unless-stopped
     env_file:
       - /Users/alex/GolandProjects/whatsapp-group-control-backend/.env
+    environment:
+      CLOUDPHONE_NATS_URL: nats://cloudphone-nats:4222
     ports:
       - "8090:8090"
     depends_on:
@@ -46,6 +48,8 @@ services:
       redis:
         condition: service_healthy
       nats:
+        condition: service_healthy
+      cloudphone-nats:
         condition: service_healthy
     volumes:
       - backend_logs:/app/logs
@@ -107,6 +111,22 @@ services:
       retries: 10
     networks: [whatsapp]
 
+  cloudphone-nats:
+    image: nats:2.10-alpine
+    container_name: whatsapp-cloudphone-nats
+    restart: unless-stopped
+    ports:
+      - "4223:4222"
+    command: ["-js", "-m", "8223"]
+    volumes:
+      - cloudphone_nats_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8223/healthz >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [whatsapp]
+
 networks:
   whatsapp:
     name: whatsapp-local
@@ -116,5 +136,6 @@ volumes:
   whatsapp_logs:
   backend_logs:
   mongodb_data:
+  cloudphone_nats_data:
   redis_data:
   nats_data:

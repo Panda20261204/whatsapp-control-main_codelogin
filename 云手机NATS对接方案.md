@@ -112,7 +112,7 @@ cloudphone.v1.cmd.{provider}.device.{serialNumber}.screenshot
 cloudphone.v1.cmd.{provider}.device.{serialNumber}.register.start
 cloudphone.v1.cmd.{provider}.device.{serialNumber}.register.stop
 cloudphone.v1.cmd.{provider}.device.{serialNumber}.ws.link.code
-cloudphone.v1.cmd.{provider}.device.{serialNumber}.message.send
+cloudphone.v1.cmd.{provider}.message.send
 ```
 
 示例：
@@ -455,7 +455,7 @@ NATS 下发 register.start
 Subject：
 
 ```text
-cloudphone.v1.cmd.{provider}.device.{serialNumber}.message.send
+cloudphone.v1.cmd.{provider}.message.send
 ```
 
 请求示例：
@@ -481,7 +481,7 @@ cloudphone.v1.cmd.{provider}.device.{serialNumber}.message.send
 }
 ```
 
-真机养号发送时，本系统根据发送方账号绑定的容器和云手机序列号生成上述 Subject。其中 `{provider}` 就是容器编号，`{serialNumber}` 就是设备序列号。第三方只需订阅对应的容器-设备 Subject，不得依赖平台级 `message.send` 广播 Subject。
+真机养号发送时，本系统根据发送方账号绑定的容器生成上述 Subject。其中 `{provider}` 就是容器编号。第三方只需订阅对应容器的 Subject，不需要精确订阅设备序列号；设备序列号通过请求 payload 的 `serialNumber` 和 `deviceId` 携带，个别情况下允许为空。
 
 字段规则：
 

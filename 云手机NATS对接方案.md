@@ -4,6 +4,8 @@
 
 本系统需要与一个或多个第三方云手机管理系统对接。对接采用 NATS 作为消息中间件，主系统负责业务、任务、权限和数据管理，第三方系统负责云手机设备控制和状态上报。
 
+> 最终字段规则：所有 NATS 请求和事件回传的 JSON 内容禁止 `provider`、`containerNumber`、`deviceId`；设备标识只使用 `serialNumber`。容器编号只出现在 Subject 路由中，不放入 JSON。以下规则覆盖本文历史示例中的旧字段描述。
+
 方案需要支持：
 
 - 云手机设备自动同步
@@ -65,10 +67,7 @@ serial_number 唯一
 
 ```json
 {
-  "deviceId": "ABC123456",
   "serialNumber": "ABC123456",
-  "provider": "cloudphone_xxx",
-  "containerNumber": "container-001",
   "deviceStatus": "online",
   "webStatus": "unlinked",
   "agentStatus": "online",
@@ -95,17 +94,17 @@ serial_number 唯一
 
 以下 Subject 全部属于独立的云手机 NATS 集群，不使用现有协议服 NATS。
 
-统一使用 `cloudphone.v1` 前缀。下发命令 Subject 中的 `{provider}` 表示容器编号，不是平台标识。真机养号消息只订阅到容器级别，设备序列号通过 payload 携带且允许为空。
+统一使用 `cloudphone.v1` 前缀。下发命令 Subject 中的 `{containerNumber}` 表示容器编号，不是平台标识。真机养号消息只订阅到容器级别，设备序列号通过 payload 携带且允许为空。
 
 ### 5.1 设备命令
 
 ```text
-cloudphone.v1.cmd.{provider}.device.{serialNumber}.power.set
-cloudphone.v1.cmd.{provider}.device.{serialNumber}.refresh
-cloudphone.v1.cmd.{provider}.device.{serialNumber}.screenshot
-cloudphone.v1.cmd.{provider}.device.{serialNumber}.register.start
-cloudphone.v1.cmd.{provider}.device.{serialNumber}.register.stop
-cloudphone.v1.cmd.{provider}.device.{serialNumber}.ws.link.code
+cloudphone.v1.cmd.{containerNumber}.device.{serialNumber}.power.set
+cloudphone.v1.cmd.{containerNumber}.device.{serialNumber}.refresh
+cloudphone.v1.cmd.{containerNumber}.device.{serialNumber}.screenshot
+cloudphone.v1.cmd.{containerNumber}.device.{serialNumber}.register.start
+cloudphone.v1.cmd.{containerNumber}.device.{serialNumber}.register.stop
+cloudphone.v1.cmd.{containerNumber}.device.{serialNumber}.ws.link.code
 cloudphone.v1.cmd.{containerNumber}.message.send
 ```
 
@@ -118,28 +117,28 @@ cloudphone.v1.cmd.rent-phone.device.ABC123456.power.set
 ### 5.2 设备事件
 
 ```text
-cloudphone.v1.event.{provider}.device.discovered
-cloudphone.v1.event.{provider}.device.updated
-cloudphone.v1.event.{provider}.device.status.batch
-cloudphone.v1.event.{provider}.device.web-status
-cloudphone.v1.event.{provider}.device.deleted
+cloudphone.v1.event.{containerNumber}.device.discovered
+cloudphone.v1.event.{containerNumber}.device.updated
+cloudphone.v1.event.{containerNumber}.device.status.batch
+cloudphone.v1.event.{containerNumber}.device.web-status
+cloudphone.v1.event.{containerNumber}.device.deleted
 ```
 
 ### 5.3 任务事件
 
 ```text
-cloudphone.v1.event.{provider}.task.accepted
-cloudphone.v1.event.{provider}.task.progress
-cloudphone.v1.event.{provider}.task.completed
-cloudphone.v1.event.{provider}.task.failed
+cloudphone.v1.event.{containerNumber}.task.accepted
+cloudphone.v1.event.{containerNumber}.task.progress
+cloudphone.v1.event.{containerNumber}.task.completed
+cloudphone.v1.event.{containerNumber}.task.failed
 ```
 
 ### 5.4 消息事件
 
 ```text
-cloudphone.v1.event.{provider}.message.accepted
-cloudphone.v1.event.{provider}.message.sent
-cloudphone.v1.event.{provider}.message.failed
+cloudphone.v1.event.{containerNumber}.message.accepted
+cloudphone.v1.event.{containerNumber}.message.sent
+cloudphone.v1.event.{containerNumber}.message.failed
 ```
 
 ## 6. 统一消息格式
@@ -153,8 +152,6 @@ cloudphone.v1.event.{provider}.message.failed
   "eventId": "event-uuid",
   "type": "device.power.set",
   "version": 1,
-  "containerNumber": "1001",
-  "deviceId": "ABC123456",
   "serialNumber": "ABC123456",
   "timestamp": "2026-12-05T12:00:00Z",
   "ttl": 30000,
@@ -174,8 +171,6 @@ cloudphone.v1.event.{provider}.message.failed
 | `eventId` | 事件唯一 ID |
 | `type` | 消息类型 |
 | `version` | 消息协议版本 |
-| `provider` | 云手机平台编码 |
-| `deviceId` | 设备序列号 |
 | `serialNumber` | 设备序列号 |
 | `ttl` | 消息有效期，单位毫秒 |
 | `retry` | 当前重试次数 |
@@ -197,12 +192,9 @@ cloudphone.v1.event.rent-phone.device.discovered
   "eventId": "event-001",
   "type": "device.discovered",
   "version": 1,
-  "provider": "rent-phone",
-  "deviceId": "ABC123456",
   "serialNumber": "ABC123456",
   "timestamp": "2026-12-05T12:00:00Z",
   "payload": {
-    "containerNumber": "container-001",
     "deviceStatus": "online",
     "webStatus": "unlinked",
     "agentStatus": "online",
@@ -228,7 +220,7 @@ cloudphone.v1.event.rent-phone.device.discovered
 适配器建议每 10～30 秒发布一次状态事件：
 
 ```text
-cloudphone.v1.event.{provider}.device.status.batch
+cloudphone.v1.event.{containerNumber}.device.status.batch
 ```
 
 消息示例：
@@ -237,27 +229,21 @@ cloudphone.v1.event.{provider}.device.status.batch
 {
   "type": "device.status.batch",
   "version": 1,
-  "provider": "rent-phone",
   "timestamp": "2026-12-05T12:00:00Z",
   "payload": {
     "syncId": "sync-001",
     "scope": "container",
-    "containerNumber": "container-001",
     "reportedAt": "2026-12-05T12:00:00Z",
     "devices": [
       {
-        "deviceId": "ABC123456",
         "serialNumber": "ABC123456",
-        "containerNumber": "container-001",
         "deviceStatus": "online",
         "webStatus": "unlinked",
         "agentStatus": "online",
         "lastSeenAt": "2026-12-05T12:00:00Z"
       },
       {
-        "deviceId": "ABC123457",
         "serialNumber": "ABC123457",
-        "containerNumber": "container-001",
         "deviceStatus": "offline",
         "webStatus": "unlinked",
         "agentStatus": "online",
@@ -326,7 +312,6 @@ AND deviceStatus = online
   "code": "CONTAINER_ONLINE_LIMIT",
   "message": "当前容器最多允许 5 台云手机在线",
   "data": {
-    "containerNumber": "container-001",
     "onlineCount": 5,
     "onlineLimit": 5
   }
@@ -338,7 +323,7 @@ AND deviceStatus = online
 Subject（按容器和设备精确路由）：
 
 ```text
-cloudphone.v1.event.{provider}.container.capacity
+cloudphone.v1.event.{containerNumber}.container.capacity
 ```
 
 消息示例：
@@ -347,10 +332,8 @@ cloudphone.v1.event.{provider}.container.capacity
 {
   "type": "container.capacity",
   "version": 1,
-  "provider": "rent-phone",
   "timestamp": "2026-12-05T12:00:00Z",
   "payload": {
-    "containerNumber": "container-001",
     "onlineCount": 3,
     "onlineLimit": 5,
     "availableSlots": 2,
@@ -381,7 +364,7 @@ container-002    5 / 5 在线
 Subject（按容器路由）：
 
 ```text
-cloudphone.v1.cmd.{provider}.device.{serialNumber}.power.set
+cloudphone.v1.cmd.{containerNumber}.device.{serialNumber}.power.set
 ```
 
 请求：
@@ -390,8 +373,6 @@ cloudphone.v1.cmd.{provider}.device.{serialNumber}.power.set
 {
   "type": "device.power.set",
   "version": 1,
-  "provider": "rent-phone",
-  "deviceId": "ABC123456",
   "requestId": "req-001",
   "payload": {
     "status": "online"
@@ -408,7 +389,6 @@ cloudphone.v1.cmd.{provider}.device.{serialNumber}.power.set
   "code": "OK",
   "message": "设备已开机",
   "data": {
-    "deviceId": "ABC123456",
     "deviceStatus": "online"
   }
 }
@@ -503,8 +483,8 @@ cloudphone.v1.cmd.{containerNumber}.message.send
 云手机系统执行发送后，必须通过独立 NATS 事件把最终结果回传给本系统：
 
 ```text
-cloudphone.v1.event.{provider}.message.sent
-cloudphone.v1.event.{provider}.message.failed
+cloudphone.v1.event.{containerNumber}.message.sent
+cloudphone.v1.event.{containerNumber}.message.failed
 ```
 
 本系统订阅以上事件，并根据 `messageId`、`requestId` 更新消息状态。云手机系统不得只返回 accepted 后结束，必须在实际发送成功或失败后回传最终事件。
@@ -513,15 +493,15 @@ cloudphone.v1.event.{provider}.message.failed
 
 | Subject | 中文说明 |
 |---|---|
-| `cloudphone.v1.event.{provider}.device.status.batch` | 接收云手机批量设备状态和最后在线时间。 |
-| `cloudphone.v1.event.{provider}.container.capacity` | 接收第三方主动推送的容器在线配额。 |
-| `cloudphone.v1.event.{provider}.task.accepted` | 接收注册任务已进入云手机队列的确认。 |
-| `cloudphone.v1.event.{provider}.task.progress` | 接收注册任务进度。 |
-| `cloudphone.v1.event.{provider}.task.completed` | 接收注册成功结果。 |
-| `cloudphone.v1.event.{provider}.task.failed` | 接收注册失败结果和错误原因。 |
-| `cloudphone.v1.event.{provider}.message.sent` | 接收消息实际发送成功结果。 |
-| `cloudphone.v1.event.{provider}.message.failed` | 接收消息发送失败结果。 |
-| `cloudphone.v1.req.{provider}.otp.get` | 接收云手机发起的 OTP 请求。 |
+| `cloudphone.v1.event.{containerNumber}.device.status.batch` | 接收云手机批量设备状态和最后在线时间。 |
+| `cloudphone.v1.event.{containerNumber}.container.capacity` | 接收第三方主动推送的容器在线配额。 |
+| `cloudphone.v1.event.{containerNumber}.task.accepted` | 接收注册任务已进入云手机队列的确认。 |
+| `cloudphone.v1.event.{containerNumber}.task.progress` | 接收注册任务进度。 |
+| `cloudphone.v1.event.{containerNumber}.task.completed` | 接收注册成功结果。 |
+| `cloudphone.v1.event.{containerNumber}.task.failed` | 接收注册失败结果和错误原因。 |
+| `cloudphone.v1.event.{containerNumber}.message.sent` | 接收消息实际发送成功结果。 |
+| `cloudphone.v1.event.{containerNumber}.message.failed` | 接收消息发送失败结果。 |
+| `cloudphone.v1.req.{containerNumber}.otp.get` | 接收云手机发起的 OTP 请求。 |
 
 成功事件：
 
@@ -529,7 +509,6 @@ cloudphone.v1.event.{provider}.message.failed
 {
   "type": "message.sent",
   "version": 1,
-  "provider": "rent-phone",
   "payload": {
     "messageId": "msg-send-001",
     "requestId": "req-send-001",
@@ -537,7 +516,6 @@ cloudphone.v1.event.{provider}.message.failed
     "receiverNumber": "5511888888888",
     "content": "您好，这是一条测试消息",
     "status": "sent",
-    "deviceId": "ABC123456",
     "sentAt": "2026-12-05T12:00:05Z"
   }
 }
@@ -549,7 +527,6 @@ cloudphone.v1.event.{provider}.message.failed
 {
   "type": "message.failed",
   "version": 1,
-  "provider": "rent-phone",
   "messageId": "msg-send-001",
   "requestId": "req-send-001",
   "payload": {
@@ -557,7 +534,6 @@ cloudphone.v1.event.{provider}.message.failed
     "receiverNumber": "5511888888888",
     "content": "您好，这是一条测试消息",
     "status": "failed",
-    "deviceId": "ABC123456",
     "errorCode": "SENDER_OFFLINE",
     "errorMessage": "发送方号码当前不在线",
     "failedAt": "2026-12-05T12:00:05Z"
@@ -572,7 +548,7 @@ cloudphone.v1.event.{provider}.message.failed
 Subject：
 
 ```text
-cloudphone.v1.cmd.{provider}.device.{serialNumber}.register.start
+cloudphone.v1.cmd.{containerNumber}.device.{serialNumber}.register.start
 ```
 
 请求示例：
@@ -581,8 +557,6 @@ cloudphone.v1.cmd.{provider}.device.{serialNumber}.register.start
 {
   "type": "device.register.start",
   "version": 1,
-  "provider": "rent-phone",
-  "deviceId": "ABC123456",
   "requestId": "req-register-001",
   "payload": {
     "taskId": "task-001",
@@ -597,15 +571,13 @@ cloudphone.v1.cmd.{provider}.device.{serialNumber}.register.start
 ### 10.2 任务进度
 
 ```text
-cloudphone.v1.event.{provider}.task.progress
+cloudphone.v1.event.{containerNumber}.task.progress
 ```
 
 ```json
 {
   "type": "task.progress",
   "version": 1,
-  "provider": "rent-phone",
-  "deviceId": "ABC123456",
   "payload": {
     "taskId": "task-001",
     "detailId": "detail-001",
@@ -648,7 +620,7 @@ Subjects: cloudphone.v1.event.>
 
 ```text
 cloudphone-main
-cloudphone-adapter-{provider}
+cloudphone-adapter-{containerNumber}
 cloudphone-task-worker
 ```
 
@@ -755,8 +727,8 @@ cloudphone_nats_url = nats://user:password@cloudphone-nats.example.com:4222
 
 ## 15. 推荐实施顺序
 
-1. 统一设备序列号作为 `deviceId`。
-2. 为云手机设备增加 `provider`、`containerNumber`、`webStatus`、`agentStatus`。
+1. 统一使用 Subject 中的容器路由和 JSON 中的 `serialNumber`。
+2. 扩展 `webStatus`、`agentStatus` 等设备状态字段。
 3. 实现统一 NATS 消息 Envelope。
 4. 实现设备发现事件和批量状态同步事件。
 5. 实现设备自动同步和唯一性校验。

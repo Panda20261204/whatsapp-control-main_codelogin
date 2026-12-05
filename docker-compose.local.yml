@@ -36,6 +36,8 @@ services:
       dockerfile: Dockerfile.local
     container_name: whatsapp-backend
     restart: unless-stopped
+    env_file:
+      - /Users/alex/GolandProjects/whatsapp-group-control-backend/.env
     ports:
       - "8090:8090"
     depends_on:

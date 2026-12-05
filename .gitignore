@@ -7,4 +7,5 @@ venv/
 # Env files
 .env
 .env.local
+.DS_Store
 .vscode/settings.json

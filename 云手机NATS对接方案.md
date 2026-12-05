@@ -15,13 +15,7 @@
 
 ## 2. 设备唯一标识
 
-云手机管理系统传入的设备序列号是唯一标识，直接作为设备业务 ID：
-
-```text
-deviceId = serialNumber
-```
-
-系统内部 MongoDB 的 `_id` 可以继续保留，作为数据库技术字段；业务接口、NATS 消息和第三方对接统一使用 `serialNumber`。
+云手机管理系统传入的设备序列号是唯一标识。系统内部 MongoDB 的 `_id` 可以继续保留作为数据库技术字段；业务接口、NATS 消息和第三方对接统一使用 `serialNumber`，不再使用 `deviceId`。
 
 如果序列号确认全局唯一，数据库建立以下唯一索引：
 
@@ -159,7 +153,7 @@ cloudphone.v1.event.{provider}.message.failed
   "eventId": "event-uuid",
   "type": "device.power.set",
   "version": 1,
-  "provider": "rent-phone",
+  "provider": "1001",
   "deviceId": "ABC123456",
   "serialNumber": "ABC123456",
   "timestamp": "2026-12-05T12:00:00Z",
@@ -475,13 +469,12 @@ cloudphone.v1.cmd.{provider}.message.send
     "messageType": "text",
     "taskId": "task-001",
     "containerNumber": "1001",
-    "deviceId": "ABC123456",
     "serialNumber": "ABC123456"
   }
 }
 ```
 
-真机养号发送时，本系统根据发送方账号绑定的容器生成上述 Subject。其中 `{provider}` 就是容器编号。第三方只需订阅对应容器的 Subject，不需要精确订阅设备序列号；设备序列号通过请求 payload 的 `serialNumber` 和 `deviceId` 携带，个别情况下允许为空。
+真机养号发送时，本系统根据发送方账号绑定的容器生成上述 Subject。其中 `{provider}` 就是容器编号。第三方只需订阅对应容器的 Subject，不需要精确订阅设备序列号；设备序列号通过请求 payload 的 `serialNumber` 携带，允许为空。
 
 字段规则：
 
@@ -491,7 +484,7 @@ cloudphone.v1.cmd.{provider}.message.send
 | `receiverNumber` | 是 | 接收方 WhatsApp 号码 |
 | `content` | 是 | 文本消息内容 |
 | `messageType` | 否 | 默认 `text`，后续可扩展图片、文件等类型 |
-| `deviceId` | 否 | 指定云手机序列号；不传时由云手机系统根据发送方号码路由 |
+| `serialNumber` | 否 | 唯一的云手机设备序列号；为空时由云手机系统根据发送方号码和容器路由 |
 
 本系统发布 `message.send` 后，云手机适配器先通过 NATS Request/Reply 返回接收确认 `accepted`，该确认只表示请求已进入云手机系统队列，不代表消息已经发送成功：
 

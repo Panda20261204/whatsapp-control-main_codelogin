@@ -14,7 +14,8 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:-changeme}
-      NATS_HOST: ${NATS_INTERNAL_HOST:-nats:4222}
+      # 容器间通信使用 Docker 服务名；NATS_PORT 只用于宿主机映射。
+      NATS_HOST: nats:4222
       MAX_CONNECTIONS: ${MAX_CONNECTIONS:-150}
       MIN_CONNECTIONS: ${MIN_CONNECTIONS:-10}
       IDLE_TIMEOUT_MINUTES: ${IDLE_TIMEOUT_MINUTES:-30}
@@ -39,6 +40,8 @@ services:
     env_file:
       - ${BACKEND_ENV_FILE:-../backend/.env}
     environment:
+      # 组合 Docker 网络内统一使用协议 NATS 服务名。
+      NATS_URL: nats://nats:4222
       CLOUDPHONE_NATS_URL: ${CLOUDPHONE_NATS_URL:-nats://cloudphone-nats:4222}
       MONGODB_URI: mongodb://mongodb:27017
       MONGODB_DATABASE: ${MONGODB_DATABASE:-whatsapp_control}

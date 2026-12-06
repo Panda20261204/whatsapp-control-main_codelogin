@@ -491,6 +491,13 @@ cloudphone.v1.{provider}.event.{containerNumber}.message.failed
 
 本系统订阅以上事件，并根据 `messageId`、`requestId` 更新消息状态。云手机系统不得只返回 accepted 后结束，必须在实际发送成功或失败后回传最终事件。
 
+真机养号特别规则：
+
+- `message.accepted`/`accepted` 只表示消息进入云手机队列，不代表发送成功。
+- 本系统只以 `message.sent` 作为真机消息发送成功，以 `message.failed` 作为失败；不再使用协议服的 `read` 回执判断真机发送结果。
+- 真机养号只有在养号账号和新号账号双方各自存在至少一条实际发送成功的聊天内容时，才认定为双向好友；单向发送、排队中或失败消息均不能建立双向好友关系。
+- 云手机必须回传最终 `message.sent` 或 `message.failed` 事件，事件应携带 `messageId`（允许放在顶层或 `payload` 中）和失败原因（失败时）。
+
 订阅主题中文说明：
 
 | Subject | 中文说明 |

@@ -89,15 +89,15 @@ WhatsApp 协议服务 Docker 部署
 EOF
     read -r -p "请选择 [0-9]：" choice
     case "$choice" in
-      1) deploy; return ;;
-      2) "${COMPOSE[@]}" up -d; wait_for_services; return ;;
-      3) "${COMPOSE[@]}" down; return ;;
-      4) "${COMPOSE[@]}" restart; wait_for_services; return ;;
-      5) export VITE_BUILD_ID="$(date +%s)"; "${COMPOSE[@]}" up -d --build --force-recreate; wait_for_services; return ;;
-      6) "${COMPOSE[@]}" ps; return ;;
-      7) logs; return ;;
-      8) clean; return ;;
-      9) sync_code; return ;;
+      1) deploy ;;
+      2) "${COMPOSE[@]}" up -d; wait_for_services ;;
+      3) "${COMPOSE[@]}" down ;;
+      4) "${COMPOSE[@]}" restart; wait_for_services ;;
+      5) export VITE_BUILD_ID="$(date +%s)"; "${COMPOSE[@]}" up -d --build --force-recreate; wait_for_services ;;
+      6) "${COMPOSE[@]}" ps ;;
+      7) logs ;;
+      8) clean ;;
+      9) sync_code ;;
       0) return 0 ;;
       *) warn "无效选项，请重新输入。" ;;
     esac

@@ -40,6 +40,16 @@ services:
       - ${BACKEND_ENV_FILE:-../backend/.env}
     environment:
       CLOUDPHONE_NATS_URL: ${CLOUDPHONE_NATS_URL:-nats://cloudphone-nats:4222}
+      MONGODB_URI: mongodb://mongodb:27017
+      MONGODB_DATABASE: ${MONGODB_DATABASE:-whatsapp_control}
+      MONGODB_USERNAME: ${MONGODB_USERNAME:-admin}
+      MONGODB_PASSWORD: ${MONGODB_PASSWORD:-admin123}
+      MONGODB_AUTH_SOURCE: ${MONGODB_AUTH_SOURCE:-admin}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_USERNAME: ${REDIS_USERNAME:-}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-changeme}
+      REDIS_DB: ${REDIS_DB:-1}
     ports:
       - "${BACKEND_PORT:-8090}:8090"
     depends_on:
@@ -74,10 +84,13 @@ services:
     image: mongo:6.0
     container_name: whatsapp-mongodb
     restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGODB_USERNAME:-admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGODB_PASSWORD:-admin123}
     volumes:
       - mongodb_data:/data/db
     healthcheck:
-      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok' | grep 1"]
+      test: ["CMD-SHELL", "mongosh --quiet --username \"$${MONGODB_USERNAME:-admin}\" --password \"$${MONGODB_PASSWORD:-admin123}\" --authenticationDatabase admin --eval 'db.adminCommand({ ping: 1 }).ok' | grep 1"]
       interval: 10s
       timeout: 5s
       retries: 10

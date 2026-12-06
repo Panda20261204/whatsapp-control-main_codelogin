@@ -47,7 +47,6 @@ services:
       MONGODB_AUTH_SOURCE: ${MONGODB_AUTH_SOURCE:-admin}
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      REDIS_USERNAME: ${REDIS_USERNAME:-}
       REDIS_PASSWORD: ${REDIS_PASSWORD:-changeme}
       REDIS_DB: ${REDIS_DB:-1}
     ports:

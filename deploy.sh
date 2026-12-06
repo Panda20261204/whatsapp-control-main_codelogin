@@ -5,7 +5,15 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 COMPOSE=(docker compose -f docker-compose.local.yml)
 
-# 可通过环境变量覆盖，服务器建议保持 deploy/backend/frontend 的目录结构。
+# 加载本地部署配置；该文件已被 .gitignore 忽略，不会提交密钥和环境差异配置。
+if [[ -f "$SCRIPT_DIR/.env" ]]; then
+  set -a
+  # shellcheck disable=SC1091
+  source "$SCRIPT_DIR/.env"
+  set +a
+fi
+
+# 可通过 .env 或命令行环境变量覆盖，服务器建议保持 deploy/backend/frontend 的目录结构。
 CODE_ROOT="${CODE_ROOT:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 BACKEND_DIR="${BACKEND_DIR:-$CODE_ROOT/backend}"
 FRONTEND_DIR="${FRONTEND_DIR:-$CODE_ROOT/frontend}"

@@ -6,15 +6,15 @@ services:
     container_name: whatsapp-node-control
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      - "${NODE_CONTROL_PORT:-8080}:8080"
     environment:
       NODE_ENV: production
       PORT: 8080
       STORAGE_PATH: /app/storage/sessions
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      REDIS_PASSWORD: changeme
-      NATS_HOST: nats:4222
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-changeme}
+      NATS_HOST: ${NATS_INTERNAL_HOST:-nats:4222}
       MAX_CONNECTIONS: ${MAX_CONNECTIONS:-150}
       MIN_CONNECTIONS: ${MIN_CONNECTIONS:-10}
       IDLE_TIMEOUT_MINUTES: ${IDLE_TIMEOUT_MINUTES:-30}
@@ -32,16 +32,16 @@ services:
 
   backend:
     build:
-      context: /Users/alex/GolandProjects/whatsapp-group-control-backend
+      context: ${BACKEND_DIR:-../backend}
       dockerfile: Dockerfile.local
     container_name: whatsapp-backend
     restart: unless-stopped
     env_file:
-      - /Users/alex/GolandProjects/whatsapp-group-control-backend/.env
+      - ${BACKEND_ENV_FILE:-../backend/.env}
     environment:
-      CLOUDPHONE_NATS_URL: nats://cloudphone-nats:4222
+      CLOUDPHONE_NATS_URL: ${CLOUDPHONE_NATS_URL:-nats://cloudphone-nats:4222}
     ports:
-      - "8090:8090"
+      - "${BACKEND_PORT:-8090}:8090"
     depends_on:
       mongodb:
         condition: service_healthy
@@ -57,7 +57,7 @@ services:
 
   frontend:
     build:
-      context: /Users/alex/GolandProjects/whatsapp-group-control-frontend
+      context: ${FRONTEND_DIR:-../frontend}
       dockerfile: Dockerfile
       args:
         VITE_API_BASE_URL: /api
@@ -65,7 +65,7 @@ services:
     container_name: whatsapp-frontend
     restart: unless-stopped
     ports:
-      - "80:80"
+      - "${FRONTEND_PORT:-80}:80"
     depends_on:
       - backend
     networks: [whatsapp]
@@ -87,11 +87,11 @@ services:
     image: redis:7-alpine
     container_name: whatsapp-redis
     restart: unless-stopped
-    command: redis-server --appendonly yes --requirepass changeme
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-changeme}
     volumes:
       - redis_data:/data
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a changeme ping | grep PONG"]
+      test: ["CMD-SHELL", "redis-cli -a ${REDIS_PASSWORD:-changeme} ping | grep PONG"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -116,7 +116,7 @@ services:
     container_name: whatsapp-cloudphone-nats
     restart: unless-stopped
     ports:
-      - "4223:4222"
+      - "${CLOUDPHONE_NATS_PORT:-4223}:4222"
     command: ["-js", "-m", "8223"]
     volumes:
       - cloudphone_nats_data:/data

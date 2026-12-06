@@ -12,7 +12,14 @@ sync_code() {
   command -v git >/dev/null 2>&1 || die "未找到 Git。"
   [[ -d "$SCRIPT_DIR/.git" ]] || die "当前目录不是 Git 仓库：$SCRIPT_DIR"
   info "==> 同步部署项目代码"
-  git -C "$SCRIPT_DIR" pull --ff-only
+  local backup_dir pull_status
+  backup_dir="$(mktemp -d)"
+  if [[ -f "$SCRIPT_DIR/.env" ]]; then cp "$SCRIPT_DIR/.env" "$backup_dir/.env"; fi
+  git -C "$SCRIPT_DIR" checkout -- .env 2>/dev/null || true
+  if git -C "$SCRIPT_DIR" pull --ff-only; then pull_status=0; else pull_status=$?; fi
+  if [[ -f "$backup_dir/.env" ]]; then cp "$backup_dir/.env" "$SCRIPT_DIR/.env"; fi
+  rm -rf "$backup_dir"
+  [[ "$pull_status" -eq 0 ]] || return "$pull_status"
   ok "部署项目代码同步完成。"
 }
 

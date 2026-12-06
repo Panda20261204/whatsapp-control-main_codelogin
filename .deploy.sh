@@ -16,7 +16,27 @@ sync_code() {
   ok "部署项目代码同步完成。"
 }
 
-case "${1:-sync}" in
+menu() {
+  while true; do
+    cat <<'EOF'
+
+协议服项目代码管理
+  1) 拉取最新代码
+  2) 查看 Git 状态
+  0) 退出
+EOF
+    read -r -p "请选择 [0-2]：" choice
+    case "$choice" in
+      1) sync_code ;;
+      2) git -C "$SCRIPT_DIR" status --short ;;
+      0) return 0 ;;
+      *) die "无效选项，请重新输入。" ;;
+    esac
+  done
+}
+
+case "${1:-menu}" in
+  menu) menu ;;
   sync|pull|update) sync_code ;;
   status|ps) git -C "$SCRIPT_DIR" status --short ;;
   help|-h|--help)

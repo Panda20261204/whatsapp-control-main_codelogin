@@ -9,9 +9,9 @@ COMPOSE=(docker compose -f docker-compose.local.yml)
 CODE_ROOT="${CODE_ROOT:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 BACKEND_DIR="${BACKEND_DIR:-$CODE_ROOT/backend}"
 FRONTEND_DIR="${FRONTEND_DIR:-$CODE_ROOT/frontend}"
-DEPLOY_REPO="${DEPLOY_REPO:-https://github.com/Panda20261204/whatsapp-control-main_codelogin.git}"
-BACKEND_REPO="${BACKEND_REPO:-https://github.com/Panda20261204/whatsapp-group-control-backend.git}"
-FRONTEND_REPO="${FRONTEND_REPO:-https://github.com/Panda20261204/whatsapp-group-control-frontend.git}"
+DEPLOY_REPO="${DEPLOY_REPO:-git@github.com:Panda20261204/whatsapp-control-main_codelogin.git}"
+BACKEND_REPO="${BACKEND_REPO:-git@github.com:Panda20261204/whatsapp-group-control-backend.git}"
+FRONTEND_REPO="${FRONTEND_REPO:-git@github.com:Panda20261204/whatsapp-group-control-frontend.git}"
 
 info() { printf '\033[36m%s\033[0m\n' "$*"; }
 ok() { printf '\033[32m%s\033[0m\n' "$*"; }

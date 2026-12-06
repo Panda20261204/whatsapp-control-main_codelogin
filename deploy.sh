@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
-COMPOSE=(docker compose -f docker-compose.local.yml)
+COMPOSE=(docker compose -f docker-compose.protocol.yml)
 
 # 加载本地部署配置；该文件已被 .gitignore 忽略，不会提交密钥和环境差异配置。
 if [[ -f "$SCRIPT_DIR/.env" ]]; then
@@ -22,7 +22,7 @@ check_requirements() {
   command -v git >/dev/null 2>&1 || die "未找到 Git，请先安装 Git。"
   command -v docker >/dev/null 2>&1 || die "未找到 Docker，请先安装并启动 Docker Desktop。"
   docker compose version >/dev/null 2>&1 || die "未找到 Docker Compose 插件。"
-  [[ -f docker-compose.local.yml ]] || die "缺少 docker-compose.local.yml。"
+  [[ -f docker-compose.protocol.yml ]] || die "缺少 docker-compose.protocol.yml。"
 }
 
 sync_code() {
@@ -34,12 +34,9 @@ wait_for_services() {
   info "==> 等待服务启动"
   local attempt
   for attempt in {1..30}; do
-    if curl -fsS http://127.0.0.1/ >/dev/null 2>&1 \
-      && curl -fsS http://127.0.0.1:8080/ >/dev/null 2>&1; then
+    if curl -fsS http://127.0.0.1:8080/ >/dev/null 2>&1; then
       ok "部署完成："
-      echo "  前端:     http://localhost"
-      echo "  Go API:   http://localhost:8090"
-      echo "  Node API: http://localhost:8080"
+      echo "  协议服务: http://localhost:${NODE_CONTROL_PORT:-8080}"
       "${COMPOSE[@]}" ps
       return 0
     fi
@@ -78,7 +75,7 @@ menu() {
   while true; do
     cat <<'EOF'
 
-WhatsApp 群控系统 Docker 部署
+WhatsApp 协议服务 Docker 部署
   1) 部署/构建并启动
   2) 启动（不重新构建）
   3) 停止并删除容器

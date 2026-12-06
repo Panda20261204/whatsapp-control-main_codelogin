@@ -1,0 +1,71 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: whatsapp-node-control
+    restart: unless-stopped
+    ports:
+      - "${NODE_CONTROL_PORT:-8080}:8080"
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: 8080
+      STORAGE_PATH: /app/storage/sessions
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-changeme}
+      NATS_HOST: nats:4222
+      MAX_CONNECTIONS: ${MAX_CONNECTIONS:-150}
+      MIN_CONNECTIONS: ${MIN_CONNECTIONS:-10}
+      IDLE_TIMEOUT_MINUTES: ${IDLE_TIMEOUT_MINUTES:-30}
+      CHECK_INTERVAL_MINUTES: ${CHECK_INTERVAL_MINUTES:-5}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    volumes:
+      - whatsapp_sessions:/app/storage/sessions
+      - whatsapp_logs:/app/logs
+    depends_on:
+      redis:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    networks: [protocol]
+
+  redis:
+    image: redis:7-alpine
+    container_name: whatsapp-protocol-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-changeme}
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a ${REDIS_PASSWORD:-changeme} ping | grep PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [protocol]
+
+  nats:
+    image: nats:2.10-alpine
+    container_name: whatsapp-protocol-nats
+    restart: unless-stopped
+    ports:
+      - "${NATS_PORT:-4222}:4222"
+    command: ["-js", "-m", "8222"]
+    volumes:
+      - nats_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8222/healthz >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [protocol]
+
+networks:
+  protocol:
+    name: whatsapp-protocol
+
+volumes:
+  whatsapp_sessions:
+  whatsapp_logs:
+  redis_data:
+  nats_data:

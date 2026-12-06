@@ -75,6 +75,9 @@ services:
     restart: unless-stopped
     ports:
       - "${FRONTEND_PORT:-80}:80"
+    environment:
+      SERVER_NAME: ${SERVER_NAME:-_}
+      BACKEND_UPSTREAM: backend:8090
     depends_on:
       - backend
     networks: [whatsapp]

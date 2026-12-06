@@ -13,14 +13,6 @@ if [[ -f "$SCRIPT_DIR/.env" ]]; then
   set +a
 fi
 
-# 可通过 .env 或命令行环境变量覆盖，服务器建议保持 deploy/backend/frontend 的目录结构。
-CODE_ROOT="${CODE_ROOT:-$(cd "$SCRIPT_DIR/.." && pwd)}"
-BACKEND_DIR="${BACKEND_DIR:-$CODE_ROOT/backend}"
-FRONTEND_DIR="${FRONTEND_DIR:-$CODE_ROOT/frontend}"
-DEPLOY_REPO="${DEPLOY_REPO:-git@github.com:Panda20261204/whatsapp-control-main_codelogin.git}"
-BACKEND_REPO="${BACKEND_REPO:-git@github.com:Panda20261204/whatsapp-group-control-backend.git}"
-FRONTEND_REPO="${FRONTEND_REPO:-git@github.com:Panda20261204/whatsapp-group-control-frontend.git}"
-
 info() { printf '\033[36m%s\033[0m\n' "$*"; }
 ok() { printf '\033[32m%s\033[0m\n' "$*"; }
 warn() { printf '\033[33m%s\033[0m\n' "$*" >&2; }
@@ -33,28 +25,9 @@ check_requirements() {
   [[ -f docker-compose.local.yml ]] || die "缺少 docker-compose.local.yml。"
 }
 
-sync_repo() {
-  local directory="$1"
-  local repository="$2"
-  local name="$3"
-
-  if [[ -d "$directory/.git" ]]; then
-    info "==> 拉取$name：$directory"
-    git -C "$directory" pull --ff-only
-  elif [[ ! -e "$directory" ]]; then
-    info "==> 克隆$name：$directory"
-    mkdir -p "$(dirname "$directory")"
-    git clone "$repository" "$directory"
-  else
-    die "$name目录已存在但不是 Git 仓库：$directory"
-  fi
-}
-
 sync_code() {
-  sync_repo "$SCRIPT_DIR" "$DEPLOY_REPO" "部署代码"
-  sync_repo "$BACKEND_DIR" "$BACKEND_REPO" "后台代码"
-  sync_repo "$FRONTEND_DIR" "$FRONTEND_REPO" "前端代码"
-  ok "代码同步完成。需要更新容器时，请继续执行：$0 rebuild"
+  "$SCRIPT_DIR/.deploy.sh" sync
+  ok "当前部署项目代码同步完成。后台和前端请分别执行各自项目目录下的 .deploy.sh sync。"
 }
 
 wait_for_services() {
@@ -114,7 +87,7 @@ WhatsApp 群控系统 Docker 部署
   6) 查看状态
   7) 查看日志
   8) 清理容器和网络（保留数据卷）
-  9) 拉取并同步部署/后台/前端代码
+  9) 拉取当前部署项目代码
   0) 退出
 EOF
     read -r -p "请选择 [0-9]：" choice
@@ -157,7 +130,7 @@ case "${1:-menu}" in
   stop|down       停止并删除容器
   restart         重启服务
   rebuild         重新构建并强制重建容器
-  sync|pull|update 拉取或克隆部署、后台和前端代码；不会自动重建容器
+  sync|pull|update 拉取当前部署项目代码；不会自动重建容器
   status|ps       查看容器状态
   logs [服务名]   查看日志，可选 frontend/backend/node-control/mongodb/redis/nats
   clean           清理容器和网络，保留数据卷

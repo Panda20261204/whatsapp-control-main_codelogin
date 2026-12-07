@@ -134,7 +134,8 @@ services:
     container_name: whatsapp-cloudphone-nats
     restart: unless-stopped
     ports:
-      - "${CLOUDPHONE_NATS_PORT:-4223}:4222"
+      # 云手机 NATS 固定使用宿主机 5223，避免与协议 NATS 的 4222 冲突。
+      - "5223:4222"
     command: ["-js", "-m", "8223"]
     volumes:
       - cloudphone_nats_data:/data

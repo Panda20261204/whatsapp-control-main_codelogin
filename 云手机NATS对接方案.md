@@ -239,6 +239,7 @@ cloudphone.v1.{provider}.event.{containerNumber}.device.status.batch
     "devices": [
       {
         "serialNumber": "ABC123456",
+        "whatsappNumber": "5511999999999",
         "deviceStatus": "online",
         "webStatus": "unlinked",
         "agentStatus": "online",
@@ -246,6 +247,7 @@ cloudphone.v1.{provider}.event.{containerNumber}.device.status.batch
       },
       {
         "serialNumber": "ABC123457",
+        "whatsappNumber": "",
         "deviceStatus": "offline",
         "webStatus": "unlinked",
         "agentStatus": "online",

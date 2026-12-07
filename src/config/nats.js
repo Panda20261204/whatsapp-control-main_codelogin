@@ -19,8 +19,8 @@ async function connectNats() {
     // 使用分离的认证参数避免 URL 编码问题
     const connectionOptions = {
       servers: process.env.NATS_HOST || "127.0.0.1:4222",
-      // user: process.env.NATS_USER || "root",
-      // pass: process.env.NATS_PASS || "16!8#6QNy12sFtq",
+      user: process.env.NATS_USER || undefined,
+      pass: process.env.NATS_PASSWORD || undefined,
       name: "whatsapp-service",
       reconnect: true,
       maxReconnectAttempts: -1,

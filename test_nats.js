@@ -6,8 +6,8 @@ const logger = require('./src/utils/logger');
 // NATS 连接配置
 const NATS_CONFIG = {
   servers: process.env.NATS_HOST || "127.0.0.1:4222",
-  user: process.env.NATS_USER || "root",
-  pass: process.env.NATS_PASS || "16!8#6QNy12sFtq",
+  user: process.env.NATS_USER || undefined,
+  pass: process.env.NATS_PASSWORD || undefined,
   name: 'whatsapp-test-client',
   reconnect: true,
   maxReconnectAttempts: -1,

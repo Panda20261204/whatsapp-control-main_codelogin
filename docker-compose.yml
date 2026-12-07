@@ -14,6 +14,8 @@ services:
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:-changeme}
       NATS_HOST: nats:4222
+      NATS_USER: ${NATS_USER:-root}
+      NATS_PASSWORD: ${NATS_PASSWORD:-changeme}
       MAX_CONNECTIONS: ${MAX_CONNECTIONS:-150}
       MIN_CONNECTIONS: ${MIN_CONNECTIONS:-10}
       IDLE_TIMEOUT_MINUTES: ${IDLE_TIMEOUT_MINUTES:-30}
@@ -24,8 +26,6 @@ services:
       - whatsapp_logs:/app/logs
     depends_on:
       redis:
-        condition: service_healthy
-      nats:
         condition: service_healthy
     healthcheck:
       test:
@@ -39,6 +39,8 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+
+    networks: [default, protocol]
 
   redis:
     image: redis:7-alpine
@@ -54,22 +56,12 @@ services:
       timeout: 5s
       retries: 10
 
-  nats:
-    image: nats:2.10-alpine
-    restart: unless-stopped
-    ports:
-      - "${NATS_PORT:-4222}:4222"
-    command: ["-js", "-m", "8222"]
-    volumes:
-      - nats_data:/data
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8222/healthz >/dev/null || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-
 volumes:
   whatsapp_sessions:
   whatsapp_logs:
   redis_data:
-  nats_data:
+
+networks:
+  protocol:
+    name: whatsapp-protocol
+    external: true

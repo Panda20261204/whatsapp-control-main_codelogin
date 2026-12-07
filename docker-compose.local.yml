@@ -14,8 +14,10 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:-changeme}
-      # 容器间通信使用 Docker 服务名；NATS_PORT 只用于宿主机映射。
+      # 协议 NATS 由后台项目统一创建，通过共享网络连接。
       NATS_HOST: nats:4222
+      NATS_USER: ${NATS_USER:-root}
+      NATS_PASSWORD: ${NATS_PASSWORD:-changeme}
       MAX_CONNECTIONS: ${MAX_CONNECTIONS:-150}
       MIN_CONNECTIONS: ${MIN_CONNECTIONS:-10}
       IDLE_TIMEOUT_MINUTES: ${IDLE_TIMEOUT_MINUTES:-30}
@@ -27,9 +29,7 @@ services:
     depends_on:
       redis:
         condition: service_healthy
-      nats:
-        condition: service_healthy
-    networks: [whatsapp]
+    networks: [whatsapp, protocol]
 
   backend:
     build:
@@ -41,8 +41,8 @@ services:
       - ${BACKEND_ENV_FILE:-../backend/.env}
     environment:
       # 组合 Docker 网络内统一使用协议 NATS 服务名。
-      NATS_URL: nats://nats:4222
-      CLOUDPHONE_NATS_URL: ${CLOUDPHONE_NATS_URL:-nats://cloudphone-nats:4222}
+      NATS_URL: nats://${PROTOCOL_NATS_USER:-root}:${PROTOCOL_NATS_PASSWORD:-changeme}@nats:4222
+      CLOUDPHONE_NATS_URL: nats://${CLOUDPHONE_NATS_USER:-root}:${CLOUDPHONE_NATS_PASSWORD:-changeme}@cloudphone-nats:4222
       MONGODB_URI: mongodb://mongodb:27017
       MONGODB_DATABASE: ${MONGODB_DATABASE:-whatsapp_control}
       MONGODB_USERNAME: ${MONGODB_USERNAME:-admin}
@@ -59,13 +59,11 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      nats:
-        condition: service_healthy
       cloudphone-nats:
         condition: service_healthy
     volumes:
       - backend_logs:/app/logs
-    networks: [whatsapp]
+    networks: [whatsapp, protocol]
 
   frontend:
     build:
@@ -115,20 +113,6 @@ services:
       retries: 10
     networks: [whatsapp]
 
-  nats:
-    image: nats:2.10-alpine
-    container_name: whatsapp-nats
-    restart: unless-stopped
-    command: ["-js", "-m", "8222"]
-    volumes:
-      - nats_data:/data
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8222/healthz >/dev/null || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-    networks: [whatsapp]
-
   cloudphone-nats:
     image: nats:2.10-alpine
     container_name: whatsapp-cloudphone-nats
@@ -136,7 +120,10 @@ services:
     ports:
       # 云手机 NATS 固定使用宿主机 5223，避免与协议 NATS 的 4222 冲突。
       - "5223:4222"
-    command: ["-js", "-m", "8223"]
+    environment:
+      CLOUDPHONE_NATS_USER: ${CLOUDPHONE_NATS_USER:-root}
+      CLOUDPHONE_NATS_PASSWORD: ${CLOUDPHONE_NATS_PASSWORD:-changeme}
+    command: ["-js", "-m", "8223", "--user", "${CLOUDPHONE_NATS_USER:-root}", "--pass", "${CLOUDPHONE_NATS_PASSWORD:-changeme}"]
     volumes:
       - cloudphone_nats_data:/data
     healthcheck:
@@ -149,6 +136,9 @@ services:
 networks:
   whatsapp:
     name: whatsapp-local
+  protocol:
+    name: whatsapp-protocol
+    external: true
 
 volumes:
   whatsapp_sessions:
@@ -157,4 +147,3 @@ volumes:
   mongodb_data:
   cloudphone_nats_data:
   redis_data:
-  nats_data:

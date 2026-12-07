@@ -25,6 +25,13 @@ check_requirements() {
   [[ -f docker-compose.protocol.yml ]] || die "缺少 docker-compose.protocol.yml。"
 }
 
+ensure_protocol_network() {
+  if ! docker network inspect whatsapp-protocol >/dev/null 2>&1; then
+    warn "共享网络 whatsapp-protocol 不存在，正在创建（NATS 服务仍由后台项目负责）。"
+    docker network create whatsapp-protocol >/dev/null
+  fi
+}
+
 sync_code() {
   "$SCRIPT_DIR/.deploy.sh" sync
   ok "当前部署项目代码同步完成。后台和前端请分别执行各自项目目录下的 .deploy.sh sync。"
@@ -48,7 +55,8 @@ wait_for_services() {
 }
 
 deploy() {
-  info "==> 构建并启动全部服务"
+  info "==> 构建并启动协议服务（NATS 由后台项目统一提供）"
+  ensure_protocol_network
   export VITE_BUILD_ID="$(date +%s)"
   "${COMPOSE[@]}" up -d --build
   wait_for_services
@@ -90,7 +98,7 @@ EOF
     read -r -p "请选择 [0-9]：" choice
     case "$choice" in
       1) deploy ;;
-      2) "${COMPOSE[@]}" up -d; wait_for_services ;;
+      2) ensure_protocol_network; "${COMPOSE[@]}" up -d; wait_for_services ;;
       3) "${COMPOSE[@]}" down ;;
       4) "${COMPOSE[@]}" restart; wait_for_services ;;
       5) export VITE_BUILD_ID="$(date +%s)"; "${COMPOSE[@]}" up -d --build --force-recreate; wait_for_services ;;
@@ -109,7 +117,7 @@ check_requirements
 case "${1:-menu}" in
   menu) menu ;;
   deploy|up) deploy ;;
-  start) "${COMPOSE[@]}" up -d; wait_for_services ;;
+  start) ensure_protocol_network; "${COMPOSE[@]}" up -d; wait_for_services ;;
   stop|down) "${COMPOSE[@]}" down ;;
   restart) "${COMPOSE[@]}" restart; wait_for_services ;;
   rebuild) export VITE_BUILD_ID="$(date +%s)"; "${COMPOSE[@]}" up -d --build --force-recreate; wait_for_services ;;

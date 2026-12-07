@@ -41,8 +41,12 @@ services:
       - ${BACKEND_ENV_FILE:-../backend/.env}
     environment:
       # 组合 Docker 网络内统一使用协议 NATS 服务名。
-      NATS_URL: nats://${PROTOCOL_NATS_USER:-root}:${PROTOCOL_NATS_PASSWORD:-changeme}@nats:4222
-      CLOUDPHONE_NATS_URL: nats://${CLOUDPHONE_NATS_USER:-root}:${CLOUDPHONE_NATS_PASSWORD:-changeme}@cloudphone-nats:4222
+      NATS_URL: nats://nats:4222
+      NATS_USER: ${PROTOCOL_NATS_USER:-root}
+      NATS_PASSWORD: ${PROTOCOL_NATS_PASSWORD:-changeme}
+      CLOUDPHONE_NATS_URL: nats://cloudphone-nats:4222
+      CLOUDPHONE_NATS_USER: ${CLOUDPHONE_NATS_USER:-root}
+      CLOUDPHONE_NATS_PASSWORD: ${CLOUDPHONE_NATS_PASSWORD:-changeme}
       MONGODB_URI: mongodb://mongodb:27017
       MONGODB_DATABASE: ${MONGODB_DATABASE:-whatsapp_control}
       MONGODB_USERNAME: ${MONGODB_USERNAME:-admin}

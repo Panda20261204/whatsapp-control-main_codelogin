@@ -1,6 +1,7 @@
 const { connect, StringCodec } = require("nats");
 const { nats } = require("../utils/logger");
 const logger = nats;
+const snowflake = require("../utils/snowflake");
 
 let natsConnection = null;
 const stringCodec = StringCodec();
@@ -82,7 +83,14 @@ async function cmdpoll() {
     SendTextMsg: (Account, Body) => messageService.SendTextMsg.call(messageService, Account, Body),
     SendImageMsg: (Account, Body) => messageService.SendImageMsg.call(messageService, Account, Body),
     SendVideoMsg: (Account, Body) => messageService.SendVideoMsg.call(messageService, Account, Body),
-    GetQRCode: (Account, Body) => accountService.GetQRCode.call(accountService, Account, Body),
+    GetQRCode: (Account, Body) => accountService.GetQRCode.call(accountService, {
+      id: snowflake.nextId().toString(),
+      mark: "",
+      account_status: "unconnected",
+      phoneNumber: null,
+      proxy: Body?.proxy || "",
+      socket_status: "disconnected",
+    }, Body || {}),
     GetAccoutList: (Account, Body) => accountService.GetAccoutList.call(accountService, Account, Body),
     SendLinkMessage: (Account, Body) => messageService.SendLinkMessage.call(messageService, Account, Body),
     ImportAccount: (Account, Body) => accountService.ImportAccount.call(accountService, Account, Body),

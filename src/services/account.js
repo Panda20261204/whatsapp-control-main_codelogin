@@ -314,7 +314,7 @@ class AccountService {
       return {
         code: 200,
         message: "qr code generated",
-        data: { qrCode: result.qr },
+        data: { qrCode: result.qr, accountId: account.id },
       };
     }
 

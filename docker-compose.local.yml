@@ -58,6 +58,7 @@ services:
       REDIS_DB: ${REDIS_DB:-1}
     ports:
       - "${BACKEND_PORT:-8090}:8090"
+      - "${CLOUDPHONE_STUN_PORT:-3478}:3478/udp"
     depends_on:
       mongodb:
         condition: service_healthy

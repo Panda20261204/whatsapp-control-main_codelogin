@@ -240,6 +240,8 @@ cloudphone.v1.{provider}.event.{containerNumber}.device.status.batch
       {
         "serialNumber": "ABC123456",
         "whatsappNumber": "5511999999999",
+        "wsStatus": "appealing",
+        "appealAt": "2026-12-05T11:55:00Z",
         "deviceStatus": "online",
         "webStatus": "unlinked",
         "agentStatus": "online",
@@ -264,6 +266,7 @@ cloudphone.v1.{provider}.event.{containerNumber}.device.status.batch
 - `scope=container` 表示只同步指定容器；`scope=provider` 表示同步整个云手机平台。
 - 主系统按 `syncId` 做批次幂等，重复批次不重复处理。
 - 批量消息中的设备执行批量 Upsert，避免逐台调用数据库。
+- 申诉提交后等待结果时，上报 `wsStatus: "appealing"`（申诉中），以及 RFC3339 格式的 `appealAt`（最近一次实际提交申诉的时间）。`appealAt` 为空或未传时，主系统保留已记录的时间。申诉处理完成后，通过同一事件上报实际 WS 状态。
 - 如果某个容器的完整批次中没有某台设备，可根据协议约定将其标记为离线或待确认，不直接删除。
 - 30 秒未收到对应容器状态批次：标记为疑似离线。
 - 90 秒未收到对应容器状态批次：正式标记为离线。
